@@ -16,8 +16,9 @@ export default function Success() {
     >
       <h2>What happens next</h2>
       <p>
-        I prepare your products and message you on the number you gave with the
-        exact time and place to collect, at the collection point you chose.
+        I prepare your products and message you on the number you gave. For
+        collection, you get the exact time and place. For shipment, you get an
+        update when your order is ready and again when it is out for delivery.
       </p>
       <p>
         <Link href="/" className="btn">

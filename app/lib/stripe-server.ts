@@ -9,6 +9,3 @@ export function getStripe(): Stripe | null {
   client ??= new Stripe(key);
   return client;
 }
-
-/** Lowercase ISO code Stripe charges in. Prices in the shop are whole units. */
-export const CURRENCY = (process.env.STRIPE_CURRENCY ?? "mur").toLowerCase();

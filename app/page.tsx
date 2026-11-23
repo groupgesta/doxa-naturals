@@ -14,7 +14,7 @@ export default async function Home() {
     <>
       <ProductsHydrator products={products} />
       <CartProvider>
-        <div className="top">Made in Mauritius · Collection by arrangement</div>
+        <div className="top">Made in Mauritius · Collection or shipment</div>
         <Header />
         <RevealObserver />
 
@@ -72,8 +72,9 @@ export default async function Home() {
             </div>
             <ProductGrid />
             <p className="note" data-reveal>
-              Photographs from the Doxa Naturals collection. All prices are in
-              Mauritian rupees.
+              Photographs from the Doxa Naturals collection. Prices are in
+              Mauritian rupees (Rs) in Mauritius and in US dollars ($)
+              elsewhere.
             </p>
           </section>
 
@@ -169,9 +170,9 @@ export default async function Home() {
               <div className="kicker">How to order</div>
               <h2>Your next haircare favourite is a message away.</h2>
               <p>
-                Add products to your bag and pay by card on a secure page. I
-                message you the day and place to collect, in Curepipe, Quatre
-                Bornes or Port Louis.
+                Add products to your bag and pay by card on a secure page. In
+                Mauritius you collect in Curepipe, Quatre Bornes or Port Louis,
+                or have it shipped. Everywhere else, I ship to you.
               </p>
               <div className="order-step" data-reveal>
                 <b>01</b>
@@ -186,8 +187,8 @@ export default async function Home() {
               <div className="order-step" data-reveal>
                 <b>03</b>
                 <span>
-                  Collect in Curepipe, Quatre Bornes or Port Louis at a time we
-                  agree by message. No delivery at present.
+                  Collect at a time we agree by message, or receive your
+                  shipment at the address you gave.
                 </span>
               </div>
             </div>

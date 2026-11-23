@@ -1,9 +1,10 @@
 import "server-only";
 import { sendNotification, setVapidDetails } from "web-push";
+import { formatMoney, type Currency } from "./pricing";
 import { getServiceSupabase } from "./server-supabase";
 
 /** Sends a push notification to every admin device that turned alerts on. */
-export async function notifyNewOrder(order: { number: number; total: number }) {
+export async function notifyNewOrder(order: { number: number; total: number; currency: Currency }) {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const privateKey = process.env.VAPID_PRIVATE_KEY;
   const sb = getServiceSupabase();
@@ -19,7 +20,7 @@ export async function notifyNewOrder(order: { number: number; total: number }) {
 
   const payload = JSON.stringify({
     title: "New paid order",
-    body: `Order #${order.number}, Rs ${order.total.toLocaleString("en-US")}`,
+    body: `Order #${order.number}, ${formatMoney(order.total, order.currency)}`,
     url: "/admin/orders",
     tag: `order-${order.number}`,
   });

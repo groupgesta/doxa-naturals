@@ -66,11 +66,14 @@ export default function ProductDialog({
     const size = String(f.get("size") ?? "").trim();
     const description = String(f.get("description") ?? "").trim();
     const price = Number(f.get("price"));
+    const priceUsd = Number(f.get("priceUsd") || 0);
     const stock = Number(f.get("stock"));
 
     if (!name) return setError("Give the product a name.");
     if (!Number.isFinite(price) || price < 0)
       return setError("Enter a valid price.");
+    if (!Number.isFinite(priceUsd) || priceUsd < 0)
+      return setError("Enter a valid USD price, or leave it empty.");
     if (!Number.isInteger(stock) || stock < 0)
       return setError("Stock must be a whole number, 0 or more.");
 
@@ -90,7 +93,15 @@ export default function ProductDialog({
         .publicUrl;
     }
 
-    const input = { name, size, price, stock, description, image: imageUrl };
+    const input = {
+      name,
+      size,
+      price,
+      priceUsd,
+      stock,
+      description,
+      image: imageUrl,
+    };
     const err = product
       ? await updateProduct(product.id, input)
       : await addProduct(input);
@@ -157,7 +168,7 @@ export default function ProductDialog({
             <span>Name</span>
             <input name="name" defaultValue={product?.name} required />
           </label>
-          <div className="row2">
+          <div className="row2 four">
             <label className="field">
               <span>Size</span>
               <input
@@ -175,6 +186,17 @@ export default function ProductDialog({
                 step="1"
                 defaultValue={product?.price}
                 required
+              />
+            </label>
+            <label className="field">
+              <span>Price (USD)</span>
+              <input
+                name="priceUsd"
+                type="number"
+                min="0"
+                step="0.01"
+                defaultValue={product?.priceUsd || ""}
+                placeholder="auto"
               />
             </label>
             <label className="field">

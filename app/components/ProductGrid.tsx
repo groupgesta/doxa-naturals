@@ -1,13 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { LOW_STOCK, money } from "../data/products";
+import { LOW_STOCK } from "../data/products";
 import { useProducts } from "../lib/store";
 import { useCart } from "./CartProvider";
 
 export default function ProductGrid() {
   const products = useProducts();
-  const { add } = useCart();
+  const { add, unit, fmt } = useCart();
 
   if (products.length === 0) {
     return (
@@ -48,7 +48,7 @@ export default function ProductGrid() {
             <h3>{p.name}</h3>
             <p>{p.description}</p>
             <div className="buy-row">
-              <strong>{money(p.price)}</strong>
+              <strong>{fmt(unit(p))}</strong>
               <button
                 onClick={() => add(p.id)}
                 disabled={soldOut}

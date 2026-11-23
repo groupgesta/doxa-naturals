@@ -1,16 +1,23 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
-import { money } from "../data/products";
 import { PICKUPS } from "../lib/orders";
+import { DELIVERY_LABEL, type DeliveryMethod } from "../lib/pricing";
 import { useCart } from "./CartProvider";
 import Spinner from "./Spinner";
 
 export default function OrderCart() {
-  const { lines, total, remove, checkout } = useCart();
+  const { lines, total, currency, unit, fmt, fee, remove, checkout } =
+    useCart();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<DeliveryMethod>("pickup");
+  // Collection only exists in Mauritius.
+  const method: DeliveryMethod =
+    currency === "USD" && picked === "pickup" ? "normal" : picked;
+  const shipping = fee(method);
+  const payTotal = total + shipping;
   const formRef = useRef<HTMLFormElement>(null);
 
   function openForm() {
@@ -33,7 +40,9 @@ export default function OrderCart() {
       name: String(f.get("name") ?? ""),
       phone: String(f.get("phone") ?? ""),
       email: String(f.get("email") ?? ""),
+      method,
       pickup: String(f.get("pickup") ?? ""),
+      address: String(f.get("address") ?? ""),
     });
     // On success the browser is already heading to Stripe: keep the loader.
     if (err) {
@@ -53,7 +62,7 @@ export default function OrderCart() {
                 {p.name}
                 <br />
                 <small>
-                  {money(p.price)} × {qty}
+                  {fmt(unit(p))} × {qty}
                 </small>
               </span>
               <button onClick={() => remove(p.id)} disabled={busy}>
@@ -69,8 +78,14 @@ export default function OrderCart() {
       </div>
       <div className="total">
         <span>Subtotal</span>
-        <span>{money(total)}</span>
+        <span>{fmt(total)}</span>
       </div>
+      {open && lines.length > 0 && method !== "pickup" && (
+        <div className="total">
+          <span>{DELIVERY_LABEL[method]}</span>
+          <span>{fmt(shipping)}</span>
+        </div>
+      )}
 
       {!open || !lines.length ? (
         <button className="btn" disabled={!lines.length} onClick={openForm}>
@@ -122,28 +137,67 @@ export default function OrderCart() {
             />
           </label>
           <label className="wide">
-            Collection point
-            <select name="pickup" required defaultValue="">
-              <option value="" disabled>
-                Choose one
+            Delivery
+            <select
+              name="method"
+              value={method}
+              onChange={(e) => setPicked(e.target.value as DeliveryMethod)}
+            >
+              {currency !== "USD" && (
+                <option value="pickup">Collection (free)</option>
+              )}
+              <option value="normal">
+                Normal shipment ({fmt(fee("normal"))})
               </option>
-              {PICKUPS.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
+              <option value="express">
+                Express shipment ({fmt(fee("express"))})
+              </option>
             </select>
           </label>
+          {method === "pickup" ? (
+            <label className="wide">
+              Collection point
+              <select name="pickup" required defaultValue="">
+                <option value="" disabled>
+                  Choose one
+                </option>
+                {PICKUPS.map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label className="wide">
+              Shipping address
+              <textarea
+                name="address"
+                autoComplete="street-address"
+                placeholder="Street, city, postcode, country"
+                required
+                minLength={8}
+                maxLength={300}
+                rows={3}
+              />
+            </label>
+          )}
           {error && (
             <p className="cart-error" role="alert">
               {error}
             </p>
           )}
           <button className="btn" type="submit" disabled={busy}>
-            {busy ? <Spinner /> : `Pay ${money(total)} by card`}
+            {busy ? <Spinner /> : `Pay ${fmt(payTotal)} by card`}
           </button>
         </form>
       )}
       <p className="cart-note">
-        Secure card payment by Stripe. You collect in person.
+        Secure card payment by Stripe.{" "}
+        {currency === "USD"
+          ? "We ship to your address."
+          : "Collect in person or have it shipped."}
+      </p>
+      <p className="cart-note">
+        Shipment: normal {fmt(fee("normal"))}, express {fmt(fee("express"))}.
       </p>
     </div>
   );

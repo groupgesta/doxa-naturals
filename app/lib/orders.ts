@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { Currency, DeliveryMethod } from "./pricing";
 import { getSupabase } from "./supabase";
 
 // Orders backed by Supabase (tables: orders, order_items). Only signed-in
@@ -8,26 +9,26 @@ import { getSupabase } from "./supabase";
 
 export type OrderStatus =
   | "pending"
-  | "new"
-  | "confirmed"
   | "paid"
+  | "ready"
+  | "out_for_delivery"
   | "collected"
   | "cancelled";
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   pending: "Awaiting payment",
-  new: "New",
-  confirmed: "Confirmed",
   paid: "Paid",
+  ready: "Ready for delivery",
+  out_for_delivery: "Out for delivery",
   collected: "Collected",
   cancelled: "Cancelled",
 };
 
 export const STATUS_ORDER: OrderStatus[] = [
   "pending",
-  "new",
-  "confirmed",
   "paid",
+  "ready",
+  "out_for_delivery",
   "collected",
   "cancelled",
 ];
@@ -52,7 +53,15 @@ export type Order = {
   pickup: string;
   note: string;
   items: OrderItem[];
+  /** In the order's own currency, delivery fee included. */
   total: number;
+  currency: Currency;
+  /** Rs for 1 USD when the order was placed. */
+  rate: number;
+  deliveryMethod: DeliveryMethod;
+  deliveryFee: number;
+  address: string;
+  country: string;
   status: OrderStatus;
   /** True while this order's items are subtracted from product stock. */
   stockDeducted: boolean;
@@ -60,7 +69,14 @@ export type Order = {
 
 /** Money has been received. */
 export const isRevenue = (o: Order) =>
-  o.status === "paid" || o.status === "collected";
+  o.status === "paid" ||
+  o.status === "ready" ||
+  o.status === "out_for_delivery" ||
+  o.status === "collected";
+
+/** An amount of this order converted to Rs, so totals can be added up. */
+export const inMur = (o: Order, n: number) =>
+  o.currency === "USD" ? n * o.rate : n;
 
 type OrderRow = {
   id: string;
@@ -73,6 +89,12 @@ type OrderRow = {
   note: string;
   status: OrderStatus;
   total: number;
+  currency: Currency;
+  rate: number;
+  delivery_method: DeliveryMethod;
+  delivery_fee: number;
+  address: string;
+  country: string;
   stock_deducted: boolean;
   order_items: {
     id: number;
@@ -94,7 +116,13 @@ const rowToOrder = (r: OrderRow): Order => ({
   pickup: r.pickup,
   note: r.note,
   status: r.status,
-  total: r.total,
+  total: Number(r.total),
+  currency: r.currency,
+  rate: Number(r.rate),
+  deliveryMethod: r.delivery_method,
+  deliveryFee: Number(r.delivery_fee),
+  address: r.address,
+  country: r.country,
   stockDeducted: r.stock_deducted,
   items: [...r.order_items]
     .sort((a, b) => a.id - b.id)
@@ -102,7 +130,7 @@ const rowToOrder = (r: OrderRow): Order => ({
       productId: i.product_id,
       name: i.name,
       size: i.size,
-      price: i.price,
+      price: Number(i.price),
       qty: i.qty,
     })),
 });

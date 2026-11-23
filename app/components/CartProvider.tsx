@@ -10,13 +10,26 @@ import {
   type ReactNode,
 } from "react";
 import type { Product } from "../data/products";
+import {
+  deliveryFee,
+  formatMoney,
+  unitPrice,
+  type Currency,
+  type DeliveryMethod,
+} from "../lib/pricing";
+import { useCurrency } from "../lib/region-client";
+import { useSettings } from "../lib/settings";
 import { useProducts } from "../lib/store";
 
 export type CheckoutDetails = {
   name: string;
   phone: string;
   email: string;
+  method: DeliveryMethod;
+  /** Collection point, when the method is pickup. */
   pickup: string;
+  /** Shipping address, when the method is a shipment. */
+  address: string;
 };
 
 type Cart = Record<string, number>;
@@ -25,7 +38,15 @@ export type CartLine = { product: Product; qty: number };
 type CartContextValue = {
   lines: CartLine[];
   count: number;
+  /** Items only, in the visitor's currency. */
   total: number;
+  /** The visitor's currency. Null until the server has told us. */
+  currency: Currency | null;
+  /** Price of one unit in the visitor's currency. */
+  unit: (p: Product) => number;
+  /** Formats an amount in the visitor's currency ("" until it is known). */
+  fmt: (n: number) => string;
+  fee: (method: DeliveryMethod) => number;
   add: (id: string) => void;
   remove: (id: string) => void;
   checkout: (details: CheckoutDetails) => Promise<string | null>;
@@ -41,6 +62,9 @@ export function useCart() {
 
 export default function CartProvider({ children }: { children: ReactNode }) {
   const items = useProducts();
+  const region = useCurrency();
+  const settings = useSettings();
+  const currency: Currency = region ?? "MUR";
   const [cart, setCart] = useState<Cart>({});
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -65,9 +89,21 @@ export default function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const count = useMemo(() => lines.reduce((a, l) => a + l.qty, 0), [lines]);
+  const unit = useCallback(
+    (p: Product) => unitPrice(p, currency, settings.usdRate),
+    [currency, settings.usdRate],
+  );
   const total = useMemo(
-    () => lines.reduce((s, l) => s + l.product.price * l.qty, 0),
-    [lines],
+    () => lines.reduce((s, l) => s + unit(l.product) * l.qty, 0),
+    [lines, unit],
+  );
+  const fmt = useCallback(
+    (n: number) => (region ? formatMoney(n, region) : ""),
+    [region],
+  );
+  const fee = useCallback(
+    (method: DeliveryMethod) => deliveryFee(method, currency, settings),
+    [currency, settings],
   );
 
   const add = useCallback(
@@ -117,8 +153,19 @@ export default function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ lines, count, total, add, remove, checkout }),
-    [lines, count, total, add, remove, checkout],
+    () => ({
+      lines,
+      count,
+      total,
+      currency: region,
+      unit,
+      fmt,
+      fee,
+      add,
+      remove,
+      checkout,
+    }),
+    [lines, count, total, region, unit, fmt, fee, add, remove, checkout],
   );
 
   return (

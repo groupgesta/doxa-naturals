@@ -24,8 +24,8 @@ create table if not exists public.orders (
   phone          text not null default '',
   pickup         text not null default '',
   note           text not null default '',
-  status         text not null default 'new'
-                 check (status in ('new','confirmed','paid','collected','cancelled')),
+  status         text not null default 'paid'
+                 check (status in ('pending','paid','ready','out_for_delivery','collected','cancelled')),
   total          integer not null default 0,
   stock_deducted boolean not null default false
 );
@@ -89,19 +89,20 @@ create policy "admins can see admins" on public.admins
 
 create or replace function public.holds_stock(s text)
 returns boolean language sql immutable as $$
-  select s in ('confirmed','paid','collected');
+  select s in ('paid','ready','out_for_delivery','collected');
 $$;
 
 -- Creates an order. Prices always come from the products table, never from
--- the browser. Customers (anon) can only create "new" orders, which do not
--- touch stock. Admins can create an order in any status.
+-- the browser. Only admins can use it (online orders go through
+-- create_checkout_order below) and they can create an order in any status.
+-- Orders created here are in Rs.
 create or replace function public.place_order(
   p_customer text,
   p_phone    text,
   p_pickup   text,
   p_note     text,
   p_items    jsonb,
-  p_status   text default 'new'
+  p_status   text default 'paid'
 ) returns integer
 language plpgsql
 security definer
@@ -110,13 +111,13 @@ as $$
 declare
   v_id     text := gen_random_uuid()::text;
   v_number integer;
-  v_total  integer := 0;
+  v_total  numeric := 0;
   v_item   jsonb;
   v_prod   public.products%rowtype;
   v_qty    integer;
   v_deduct boolean := public.holds_stock(p_status);
 begin
-  if p_status <> 'new' and not public.is_admin() then
+  if not public.is_admin() then
     raise exception 'Not allowed';
   end if;
   if jsonb_typeof(p_items) <> 'array'
@@ -349,18 +350,68 @@ revoke execute on function public.place_order(text,text,text,text,jsonb,text) fr
 alter table public.orders add column if not exists email text not null default '';
 alter table public.orders add column if not exists stripe_session_id text unique;
 
+-- Statuses: pending (awaiting payment), paid, ready (ready for delivery),
+-- out_for_delivery, collected, cancelled. Orders in the older "new" and
+-- "confirmed" statuses are moved to "paid".
+update public.orders set status = 'paid' where status in ('new','confirmed');
 alter table public.orders drop constraint if exists orders_status_check;
 alter table public.orders add constraint orders_status_check
-  check (status in ('pending','new','confirmed','paid','collected','cancelled'));
+  check (status in ('pending','paid','ready','out_for_delivery','collected','cancelled'));
+alter table public.orders alter column status set default 'paid';
 
--- Creates a pending order. Prices come from the products table. Stock is
--- checked but not taken until the payment succeeds.
+-- ------------------------------------------------ currency and delivery
+-- Visitors in Mauritius pay in Rs, everyone else in USD. Each product has a
+-- fixed USD price. Delivery fees and the Rs to USD rate are edited by admins
+-- in the dashboard (table "settings", always a single row).
+
+alter table public.products add column if not exists price_usd numeric(10,2)
+  not null default 0 check (price_usd >= 0);
+
+alter table public.orders alter column total type numeric(12,2);
+alter table public.order_items alter column price type numeric(12,2);
+alter table public.orders add column if not exists currency text not null default 'MUR'
+  check (currency in ('MUR','USD'));
+alter table public.orders add column if not exists rate numeric(10,4) not null default 1;
+alter table public.orders add column if not exists delivery_method text not null default 'pickup'
+  check (delivery_method in ('pickup','normal','express'));
+alter table public.orders add column if not exists delivery_fee numeric(12,2) not null default 0;
+alter table public.orders add column if not exists address text not null default '';
+alter table public.orders add column if not exists country text not null default '';
+
+create table if not exists public.settings (
+  id               integer primary key default 1 check (id = 1),
+  shipping_normal  numeric(10,2) not null default 450 check (shipping_normal >= 0),
+  shipping_express numeric(10,2) not null default 1500 check (shipping_express >= 0),
+  -- Rs for 1 USD.
+  usd_rate         numeric(10,4) not null default 46 check (usd_rate > 0)
+);
+insert into public.settings (id) values (1) on conflict (id) do nothing;
+alter table public.settings enable row level security;
+
+drop policy if exists "settings are public" on public.settings;
+drop policy if exists "admins write settings" on public.settings;
+create policy "settings are public" on public.settings
+  for select to anon, authenticated using (true);
+create policy "admins write settings" on public.settings
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- Creates a pending order. Prices come from the products table (USD price, or
+-- the Rs price converted at p_rate if no USD price is set). The delivery fee
+-- is worked out by the server from the settings table. Stock is checked but
+-- not taken until the payment succeeds.
+drop function if exists public.create_checkout_order(text,text,text,text,jsonb);
 create or replace function public.create_checkout_order(
   p_customer text,
   p_phone    text,
   p_email    text,
   p_pickup   text,
-  p_items    jsonb
+  p_items    jsonb,
+  p_currency text,
+  p_rate     numeric,
+  p_method   text,
+  p_fee      numeric,
+  p_address  text,
+  p_country  text
 ) returns jsonb
 language plpgsql
 security definer
@@ -369,7 +420,8 @@ as $$
 declare
   v_id     text := gen_random_uuid()::text;
   v_number integer;
-  v_total  integer := 0;
+  v_total  numeric := 0;
+  v_price  numeric;
   v_item   jsonb;
   v_prod   public.products%rowtype;
   v_qty    integer;
@@ -381,7 +433,9 @@ begin
     raise exception 'Invalid items';
   end if;
 
-  insert into public.orders (id, customer, phone, email, pickup, note, status)
+  insert into public.orders (id, customer, phone, email, pickup, note, status,
+                             currency, rate, delivery_method, delivery_fee,
+                             address, country)
   values (
     v_id,
     left(coalesce(p_customer, ''), 120),
@@ -389,7 +443,13 @@ begin
     left(coalesce(p_email, ''), 160),
     left(coalesce(p_pickup, ''), 60),
     'Paid online',
-    'pending'
+    'pending',
+    p_currency,
+    p_rate,
+    p_method,
+    p_fee,
+    left(coalesce(p_address, ''), 300),
+    left(coalesce(p_country, ''), 2)
   )
   returning number into v_number;
 
@@ -405,14 +465,21 @@ begin
     if v_prod.stock < v_qty then
       raise exception 'Not enough stock for %', v_prod.name;
     end if;
+    v_price := case
+      when p_currency = 'USD' then
+        case when v_prod.price_usd > 0 then v_prod.price_usd
+             else round(v_prod.price / p_rate, 2) end
+      else v_prod.price
+    end;
     insert into public.order_items (order_id, product_id, name, size, price, qty)
-    values (v_id, v_prod.id, v_prod.name, v_prod.size, v_prod.price, v_qty);
-    v_total := v_total + v_prod.price * v_qty;
+    values (v_id, v_prod.id, v_prod.name, v_prod.size, v_price, v_qty);
+    v_total := v_total + v_price * v_qty;
     v_lines := v_lines || jsonb_build_object(
       'name', v_prod.name, 'size', v_prod.size,
-      'price', v_prod.price, 'qty', v_qty);
+      'price', v_price, 'qty', v_qty);
   end loop;
 
+  v_total := v_total + p_fee;
   update public.orders set total = v_total where id = v_id;
   return jsonb_build_object(
     'id', v_id, 'number', v_number, 'total', v_total, 'items', v_lines);
@@ -433,7 +500,7 @@ begin
   select * into v_order from public.orders
     where stripe_session_id = p_session for update;
   if not found then return null; end if;
-  if v_order.status in ('paid','collected') then
+  if v_order.status <> 'pending' then
     return jsonb_build_object('already', true);
   end if;
 
@@ -449,7 +516,8 @@ begin
         email = case when email = '' then left(coalesce(p_email, ''), 160) else email end
     where id = v_order.id;
   return jsonb_build_object(
-    'already', false, 'number', v_order.number, 'total', v_order.total);
+    'already', false, 'number', v_order.number, 'total', v_order.total,
+    'currency', v_order.currency);
 end;
 $$;
 
@@ -464,9 +532,9 @@ as $$
   where stripe_session_id = p_session and status = 'pending';
 $$;
 
-revoke all on function public.create_checkout_order(text,text,text,text,jsonb) from public, anon, authenticated;
+revoke all on function public.create_checkout_order(text,text,text,text,jsonb,text,numeric,text,numeric,text,text) from public, anon, authenticated;
 revoke all on function public.mark_order_paid(text,text) from public, anon, authenticated;
 revoke all on function public.drop_pending_order(text) from public, anon, authenticated;
-grant execute on function public.create_checkout_order(text,text,text,text,jsonb) to service_role;
+grant execute on function public.create_checkout_order(text,text,text,text,jsonb,text,numeric,text,numeric,text,text) to service_role;
 grant execute on function public.mark_order_paid(text,text) to service_role;
 grant execute on function public.drop_pending_order(text) to service_role;

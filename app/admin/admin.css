@@ -418,6 +418,9 @@
   grid-template-columns: 1fr 1fr 1fr;
   gap: 12px;
 }
+.row2.four {
+  grid-template-columns: repeat(4, 1fr);
+}
 .upload {
   display: flex;
   align-items: center;
@@ -625,13 +628,13 @@
   background: #e8e2d8;
   color: #766b5d;
 }
-.pill.s-new {
-  background: #f3d9c9;
-  color: #9a3a1d;
-}
-.pill.s-confirmed {
+.pill.s-ready {
   background: #f6e3b7;
   color: #7a5710;
+}
+.pill.s-out_for_delivery {
+  background: #f3d9c9;
+  color: #9a3a1d;
 }
 .pill.s-paid {
   background: #dfe7c3;
@@ -1542,4 +1545,24 @@
 }
 .alerts-switch.compact .alerts-label {
   display: none;
+}
+
+/* ---------- Settings ---------- */
+.settings-form {
+  display: grid;
+  gap: 18px;
+  max-width: 520px;
+}
+.settings-form .row2 {
+  grid-template-columns: 1fr 1fr;
+}
+.settings-hint {
+  margin: 0;
+  color: #8a7c68;
+  font-size: 13px;
+}
+.settings-ok {
+  margin: 0;
+  color: #2f5a35;
+  font-size: 13px;
 }

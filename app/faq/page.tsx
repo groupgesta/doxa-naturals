@@ -10,11 +10,11 @@ export const metadata: Metadata = {
 const faqs = [
   {
     q: "How do I order?",
-    a: "Add products to your bag, tap Checkout, enter your details and pay by card. I then message you the day and place to collect.",
+    a: "Add products to your bag, tap Checkout, enter your details and pay by card. I then message you about collection or shipment.",
   },
   {
     q: "Do you deliver?",
-    a: "Not at present. Collection is by arrangement in Curepipe, Quatre Bornes or Port Louis.",
+    a: "Yes. Shipment is normal or express, and the fee is shown in your bag before you pay. In Mauritius you can also collect in Curepipe, Quatre Bornes or Port Louis.",
   },
   {
     q: "How do I pay?",

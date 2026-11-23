@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { money } from "../../../data/products";
+import { DELIVERY_LABEL, formatMoney } from "../../../lib/pricing";
 import {
   deleteOrder,
   isRevenue,
@@ -21,12 +21,35 @@ import OrderDialog from "./OrderDialog";
 
 type Filter = "all" | OrderStatus;
 
-const NEXT: Partial<Record<OrderStatus, { to: OrderStatus; label: string }>> = {
-  new: { to: "confirmed", label: "Confirm" },
-  confirmed: { to: "paid", label: "Mark paid" },
-  paid: { to: "collected", label: "Mark collected" },
-  cancelled: { to: "new", label: "Reopen" },
-};
+/** The usual next step. Collection orders skip the delivery statuses. */
+function nextStep(o: Order): { to: OrderStatus; label: string } | null {
+  const pickup = o.deliveryMethod === "pickup";
+  switch (o.status) {
+    case "pending":
+      return { to: "paid", label: "Mark paid" };
+    case "paid":
+      return pickup
+        ? { to: "collected", label: "Mark collected" }
+        : { to: "ready", label: "Ready for delivery" };
+    case "ready":
+      return pickup
+        ? { to: "collected", label: "Mark collected" }
+        : { to: "out_for_delivery", label: "Out for delivery" };
+    case "out_for_delivery":
+      return { to: "collected", label: "Mark collected" };
+    case "cancelled":
+      return { to: "pending", label: "Reopen" };
+    default:
+      return null;
+  }
+}
+
+const CANCELLABLE: OrderStatus[] = [
+  "pending",
+  "paid",
+  "ready",
+  "out_for_delivery",
+];
 
 const fmt = (t: number) =>
   new Date(t).toLocaleString("en-GB", {
@@ -61,7 +84,9 @@ const columns: Column<Order>[] = [
           <strong>{o.customer}</strong>
           <small>
             {fmt(o.createdAt)} · {units} {units === 1 ? "item" : "items"} ·{" "}
-            {o.pickup}
+            {o.deliveryMethod === "pickup"
+              ? o.pickup
+              : DELIVERY_LABEL[o.deliveryMethod]}
           </small>
         </span>
       );
@@ -78,7 +103,7 @@ const columns: Column<Order>[] = [
     id: "total",
     header: "Total",
     align: "right",
-    cell: (o) => <strong>{money(o.total)}</strong>,
+    cell: (o) => <strong>{formatMoney(o.total, o.currency)}</strong>,
   },
   {
     id: "caret",
@@ -172,8 +197,8 @@ export default function OrdersView() {
       />
 
       <p className="admin-foot">
-        Confirming an order takes its items out of stock. Cancelling or
-        deleting it puts them back.
+        Paid orders have their items taken out of stock. Cancelling or
+        deleting an order puts them back.
       </p>
 
       {adding && <OrderDialog onClose={() => setAdding(false)} />}
@@ -185,7 +210,7 @@ function OrderDetail({ order: o }: { order: Order }) {
   const products = useProducts();
   const [confirming, setConfirming] = useState(false);
   const [pending, act] = useBusy();
-  const next = NEXT[o.status];
+  const next = nextStep(o);
   const wa = waLink(o.phone);
 
   // Only meaningful before stock has been taken out.
@@ -204,12 +229,18 @@ function OrderDetail({ order: o }: { order: Order }) {
             <span>
               {i.qty} × {i.name} <small>({i.size})</small>
             </span>
-            <span>{money(i.qty * i.price)}</span>
+            <span>{formatMoney(i.qty * i.price, o.currency)}</span>
           </li>
         ))}
+        {o.deliveryMethod !== "pickup" && (
+          <li>
+            <span>{DELIVERY_LABEL[o.deliveryMethod]}</span>
+            <span>{formatMoney(o.deliveryFee, o.currency)}</span>
+          </li>
+        )}
         <li className="o-sum">
           <span>Total</span>
-          <span>{money(o.total)}</span>
+          <span>{formatMoney(o.total, o.currency)}</span>
         </li>
       </ul>
 
@@ -226,6 +257,17 @@ function OrderDetail({ order: o }: { order: Order }) {
           )}
         </span>
         {o.email && <span>Email: {o.email}</span>}
+        {o.deliveryMethod === "pickup" ? (
+          <span>Collection point: {o.pickup || "not given"}</span>
+        ) : (
+          <span>
+            {DELIVERY_LABEL[o.deliveryMethod]} to: {o.address || "no address"}
+            {o.country && ` (${o.country})`}
+          </span>
+        )}
+        {o.currency === "USD" && (
+          <span>Paid in USD (1 USD = Rs {o.rate} when ordered).</span>
+        )}
         {o.note && <span>Note: {o.note}</span>}
         {isRevenue(o) && <span>Counted in revenue.</span>}
       </div>
@@ -247,9 +289,7 @@ function OrderDetail({ order: o }: { order: Order }) {
             {pending === "next" ? <Spinner /> : next.label}
           </button>
         )}
-        {(o.status === "new" ||
-          o.status === "confirmed" ||
-          o.status === "paid") && (
+        {CANCELLABLE.includes(o.status) && (
           <button
             className="btn secondary small"
             disabled={pending !== null}

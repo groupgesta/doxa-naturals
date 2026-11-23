@@ -13,7 +13,7 @@ export async function getProducts(): Promise<Product[]> {
   if (!sb) return defaults;
   const { data, error } = await sb
     .from("products")
-    .select("id,name,size,price,description,image,stock")
+    .select("id,name,size,price,price_usd,description,image,stock")
     .order("position");
   if (error || !data) return defaults;
   return (data as ProductRow[]).map(rowToProduct);

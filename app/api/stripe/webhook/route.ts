@@ -34,9 +34,14 @@ export async function POST(req: Request) {
         already?: boolean;
         number?: number;
         total?: number;
+        currency?: "MUR" | "USD";
       } | null;
       if (r && r.already === false && r.number != null && r.total != null) {
-        await notifyNewOrder({ number: r.number, total: r.total }).catch(
+        await notifyNewOrder({
+          number: r.number,
+          total: Number(r.total),
+          currency: r.currency ?? "MUR",
+        }).catch(
           () => {},
         );
       }

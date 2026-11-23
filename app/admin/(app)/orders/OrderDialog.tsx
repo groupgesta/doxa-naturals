@@ -170,7 +170,7 @@ export default function OrderDialog({ onClose }: { onClose: () => void }) {
             </label>
             <label className="field">
               <span>Status</span>
-              <select name="status" defaultValue="new">
+              <select name="status" defaultValue="paid">
                 {STATUS_ORDER.map((s) => (
                   <option key={s} value={s}>
                     {STATUS_LABEL[s]}

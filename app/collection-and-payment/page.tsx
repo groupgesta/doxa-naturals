@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import PageShell from "../components/PageShell";
+import ShippingFees from "../components/ShippingFees";
 
 export const metadata: Metadata = {
   title: "Collection and payment | Doxa Naturals",
@@ -12,14 +13,14 @@ export default function CollectionAndPayment() {
     <PageShell
       kicker="Collection and payment"
       title="How your order reaches you"
-      intro="You pay by card on the website, then collect in person. No delivery at present."
+      intro="You pay by card on the website, then collect in person (Mauritius) or have your order shipped."
     >
       <h2>Step by step</h2>
       <ol>
         <li>Add products to your bag and tap Checkout.</li>
-        <li>Enter your name, phone, email and choose a collection point.</li>
+        <li>Enter your name, phone, email and choose collection or shipment.</li>
         <li>Pay by card on the secure Stripe page.</li>
-        <li>I message you the day and place, and you collect.</li>
+        <li>I message you the day and place to collect, or the progress of your shipment.</li>
       </ol>
 
       <h2>Collection points</h2>
@@ -40,8 +41,12 @@ export default function CollectionAndPayment() {
         You get a receipt by email.
       </p>
 
-      <h2>Delivery</h2>
-      <p>Not available at the moment. If that changes, this page will say so.</p>
+      <h2>Shipment</h2>
+      <p>
+        Shipment: <ShippingFees />. Prices are in Rs in Mauritius and in
+        USD elsewhere. The fee is added to your bag when you choose
+        shipment. Collection is only available in Mauritius.
+      </p>
     </PageShell>
   );
 }

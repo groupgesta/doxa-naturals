@@ -21,6 +21,9 @@ const icons = {
   shop: (
     <path d="M5 4h14l1 5a3 3 0 0 1-2 2.8V20H6v-8.2A3 3 0 0 1 4 9l1-5Zm3 9.9V18h8v-4.1a3 3 0 0 1-2-.9 3 3 0 0 1-4 0 3 3 0 0 1-2 .9Z" />
   ),
+  settings: (
+    <path d="M3 17v2h6v-2H3ZM3 5v2h10V5H3Zm10 16v-2h8v-2h-8v-2h-2v6h2ZM7 9v2H3v2h4v2h2V9H7Zm14 4v-2H11v2h10Zm-6-4h2V7h4V5h-4V3h-2v6Z" />
+  ),
   out: (
     <path d="M10 4H5v16h5v-2H7V6h3V4Zm5.6 4.4L14.2 9.8 15.4 11H9v2h6.4l-1.2 1.2 1.4 1.4L19.2 12l-3.6-3.6Z" />
   ),
@@ -39,6 +42,12 @@ const nav = [
     label: "Products & stock",
     short: "Products",
     icon: icons.products,
+  },
+  {
+    href: "/admin/settings",
+    label: "Delivery & currency",
+    short: "Settings",
+    icon: icons.settings,
   },
 ];
 
@@ -61,9 +70,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const session = useAdminSession();
   const orders = useOrders();
-  const newCount = orders.filter(
-    (o) => o.status === "new" || o.status === "paid",
-  ).length;
+  const newCount = orders.filter((o) => o.status === "paid").length;
 
   useEffect(() => {
     if (session === false) router.replace("/admin/login");

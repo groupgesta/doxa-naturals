@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import PageShell from "../components/PageShell";
+import ShippingFees from "../components/ShippingFees";
 
 export const metadata: Metadata = {
   title: "Terms of sale | Doxa Naturals",
@@ -36,9 +37,9 @@ export default function Terms() {
 
       <h2>Collection</h2>
       <p>
-        Collection is by arrangement in Curepipe, Quatre Bornes or Port Louis.
-        There is no delivery at present. Details are on the{" "}
-        <a href="/collection-and-payment">collection and payment</a> page.
+        In Mauritius, collection is by arrangement in Curepipe, Quatre Bornes or
+        Port Louis. Shipment is also available: <ShippingFees />. Details are on
+        the <a href="/collection-and-payment">collection and payment</a> page.
       </p>
 
       <h2>Returns and problems</h2>

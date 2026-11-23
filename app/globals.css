@@ -1148,6 +1148,7 @@ button:disabled:has(> .spinner) {
   grid-column: 1 / -1;
 }
 .cart-form input,
+.cart-form textarea,
 .cart-form select {
   display: block;
   width: 100%;
@@ -1167,10 +1168,15 @@ button:disabled:has(> .spinner) {
   background-repeat: no-repeat;
   background-position: right 14px center;
 }
-.cart-form input::placeholder {
+.cart-form textarea {
+  resize: vertical;
+}
+.cart-form input::placeholder,
+.cart-form textarea::placeholder {
   color: #a8987f;
 }
 .cart-form input:focus,
+.cart-form textarea:focus,
 .cart-form select:focus {
   border-color: var(--olive);
   box-shadow: 0 0 0 3px #4e552126;

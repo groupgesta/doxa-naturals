@@ -6,11 +6,13 @@ import { LOW_STOCK, money } from "../../data/products";
 import { useMediaQuery } from "../../lib/media";
 import { useNow } from "../../lib/now";
 import {
+  inMur,
   isRevenue,
   STATUS_LABEL,
   useOrders,
   type Order,
 } from "../../lib/orders";
+import { formatMoney } from "../../lib/pricing";
 import { useProducts } from "../../lib/store";
 
 const DAY = 864e5;
@@ -33,14 +35,14 @@ export default function Overview() {
 
     const paid = orders.filter((o) => isRevenue(o) && inPeriod(o));
     const prevPaid = orders.filter((o) => isRevenue(o) && inPrev(o));
-    const revenue = paid.reduce((s, o) => s + o.total, 0);
-    const prevRevenue = prevPaid.reduce((s, o) => s + o.total, 0);
+    const revenue = paid.reduce((s, o) => s + inMur(o, o.total), 0);
+    const prevRevenue = prevPaid.reduce((s, o) => s + inMur(o, o.total), 0);
     const placed = orders.filter(
       (o) => o.status !== "cancelled" && o.status !== "pending" && inPeriod(o),
     );
     const awaiting = orders
-      .filter((o) => o.status === "new" || o.status === "confirmed")
-      .reduce((s, o) => s + o.total, 0);
+      .filter((o) => o.status === "pending")
+      .reduce((s, o) => s + inMur(o, o.total), 0);
 
     // One bucket per local calendar day, oldest first.
     const midnight = new Date(now);
@@ -50,7 +52,7 @@ export default function Overview() {
       const start = today - (days - 1 - i) * DAY;
       const total = paid
         .filter((o) => o.createdAt >= start && o.createdAt < start + DAY)
-        .reduce((s, o) => s + o.total, 0);
+        .reduce((s, o) => s + inMur(o, o.total), 0);
       return { start, total };
     });
 
@@ -59,7 +61,7 @@ export default function Overview() {
       for (const it of o.items) {
         const cur = sellers.get(it.name) ?? { units: 0, revenue: 0 };
         cur.units += it.qty;
-        cur.revenue += it.qty * it.price;
+        cur.revenue += inMur(o, it.qty * it.price);
         sellers.set(it.name, cur);
       }
     const top = [...sellers.entries()]
@@ -79,7 +81,7 @@ export default function Overview() {
   }, [now, orders, days]);
 
   const alerts = products.filter((p) => p.stock <= LOW_STOCK);
-  const fresh = orders.filter((o) => o.status === "new" || o.status === "paid");
+  const fresh = orders.filter((o) => o.status === "paid");
   const recent = orders.slice(0, 5);
 
   return (
@@ -134,7 +136,7 @@ export default function Overview() {
             <div className={`stat${data.awaiting ? " warn" : ""}`}>
               <span className="stat-label">Awaiting payment</span>
               <strong>{money(data.awaiting)}</strong>
-              <small>New and confirmed orders</small>
+              <small>Orders not paid yet</small>
             </div>
           </div>
 
@@ -215,7 +217,7 @@ export default function Overview() {
                       <span className={`pill s-${o.status}`}>
                         {STATUS_LABEL[o.status]}
                       </span>
-                      <strong>{money(o.total)}</strong>
+                      <strong>{formatMoney(o.total, o.currency)}</strong>
                     </li>
                   ))}
                 </ul>
@@ -228,8 +230,9 @@ export default function Overview() {
           </div>
 
           <p className="admin-foot">
-            Revenue counts orders marked Paid or Collected. Demo orders are
-            saved in this browser only.
+            Revenue counts every order from Paid onwards (not Awaiting payment or
+            Cancelled), in Rs. USD orders are converted at the rate of the day
+            they were placed.
           </p>
         </>
       )}

@@ -27,7 +27,7 @@ async function load() {
   if (!sb) return;
   const { data, error } = await sb
     .from("products")
-    .select("id,name,size,price,description,image,stock")
+    .select("id,name,size,price,price_usd,description,image,stock")
     .order("position");
   if (error || !data) return;
   cache = (data as ProductRow[]).map(rowToProduct);
@@ -88,14 +88,20 @@ async function run(
   return null;
 }
 
+// The database column is price_usd, the app calls it priceUsd.
+function toRow(input: Partial<ProductInput>) {
+  const { priceUsd, ...rest } = input;
+  return priceUsd === undefined ? rest : { ...rest, price_usd: priceUsd };
+}
+
 export function addProduct(input: ProductInput) {
   const sb = getSupabase();
-  return run(() => sb!.from("products").insert(input));
+  return run(() => sb!.from("products").insert(toRow(input)));
 }
 
 export function updateProduct(id: string, patch: Partial<ProductInput>) {
   const sb = getSupabase();
-  return run(() => sb!.from("products").update(patch).eq("id", id));
+  return run(() => sb!.from("products").update(toRow(patch)).eq("id", id));
 }
 
 export function adjustStock(id: string, delta: number) {
