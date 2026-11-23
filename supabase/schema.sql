@@ -538,3 +538,48 @@ revoke all on function public.drop_pending_order(text) from public, anon, authen
 grant execute on function public.create_checkout_order(text,text,text,text,jsonb,text,numeric,text,numeric,text,text) to service_role;
 grant execute on function public.mark_order_paid(text,text) to service_role;
 grant execute on function public.drop_pending_order(text) to service_role;
+
+-- ----------------------------------------------------------------- blog
+-- Articles written in the dashboard (rich text, stored as HTML). Visitors can
+-- only read published articles; admins can read and write everything.
+
+create table if not exists public.posts (
+  id           text primary key default gen_random_uuid()::text,
+  slug         text not null unique,
+  title        text not null,
+  excerpt      text not null default '',
+  cover_image  text not null default '',
+  content      text not null default '',
+  published    boolean not null default false,
+  published_at timestamptz,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create index if not exists posts_published_idx
+  on public.posts (published, published_at desc);
+alter table public.posts enable row level security;
+
+drop policy if exists "published posts are public" on public.posts;
+drop policy if exists "admins manage posts" on public.posts;
+create policy "published posts are public" on public.posts
+  for select to anon, authenticated using (published);
+create policy "admins manage posts" on public.posts
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- Pictures inserted in articles.
+insert into storage.buckets (id, name, public)
+values ('blog-images', 'blog-images', true)
+on conflict (id) do nothing;
+
+drop policy if exists "admins upload blog images" on storage.objects;
+drop policy if exists "admins change blog images" on storage.objects;
+drop policy if exists "admins delete blog images" on storage.objects;
+create policy "admins upload blog images" on storage.objects
+  for insert to authenticated
+  with check (bucket_id = 'blog-images' and public.is_admin());
+create policy "admins change blog images" on storage.objects
+  for update to authenticated
+  using (bucket_id = 'blog-images' and public.is_admin());
+create policy "admins delete blog images" on storage.objects
+  for delete to authenticated
+  using (bucket_id = 'blog-images' and public.is_admin());

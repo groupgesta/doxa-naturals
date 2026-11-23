@@ -17,6 +17,7 @@ export default function SubHeader() {
           />
         </Link>
         <nav className="links open-static" aria-label="Main">
+          <Link href="/blog">Blog</Link>
           <Link href="/faq">FAQ</Link>
           <Link href="/contact">Contact</Link>
           <Link className="btn" href="/#collection">

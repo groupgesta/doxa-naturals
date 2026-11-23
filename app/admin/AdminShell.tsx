@@ -21,6 +21,9 @@ const icons = {
   shop: (
     <path d="M5 4h14l1 5a3 3 0 0 1-2 2.8V20H6v-8.2A3 3 0 0 1 4 9l1-5Zm3 9.9V18h8v-4.1a3 3 0 0 1-2-.9 3 3 0 0 1-4 0 3 3 0 0 1-2 .9Z" />
   ),
+  blog: (
+    <path d="M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm2 4v2h10V7H7Zm0 4v2h10v-2H7Zm0 4v2h6v-2H7Z" />
+  ),
   settings: (
     <path d="M3 17v2h6v-2H3ZM3 5v2h10V5H3Zm10 16v-2h8v-2h-8v-2h-2v6h2ZM7 9v2H3v2h4v2h2V9H7Zm14 4v-2H11v2h10Zm-6-4h2V7h4V5h-4V3h-2v6Z" />
   ),
@@ -44,12 +47,22 @@ const nav = [
     icon: icons.products,
   },
   {
+    href: "/admin/blog",
+    label: "Blog",
+    short: "Blog",
+    icon: icons.blog,
+  },
+  {
     href: "/admin/settings",
     label: "Delivery & currency",
     short: "Settings",
     icon: icons.settings,
   },
 ];
+
+/** Overview is exact; the others also match their sub-pages (blog editor). */
+const isOn = (pathname: string, href: string) =>
+  href === "/admin" ? pathname === href : pathname.startsWith(href);
 
 function Icon({ children, size = 20 }: { children: ReactNode; size?: number }) {
   return (
@@ -98,7 +111,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
         <nav className="side-nav" aria-label="Admin sections">
           {nav.map((n) => {
-            const on = pathname === n.href;
+            const on = isOn(pathname, n.href);
             return (
               <Link
                 key={n.href}
@@ -145,7 +158,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             className="topbar-logo"
           />
           <span className="topbar-title">
-            {nav.find((n) => n.href === pathname)?.label ?? "Admin"}
+            {nav.find((n) => isOn(pathname, n.href))?.label ?? "Admin"}
           </span>
 
           {/* Desktop action */}
@@ -179,7 +192,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       {/* Phone: bottom tab bar */}
       <nav className="bottom-nav" aria-label="Admin sections">
         {nav.map((n) => {
-          const on = pathname === n.href;
+          const on = isOn(pathname, n.href);
           return (
             <Link
               key={n.href}

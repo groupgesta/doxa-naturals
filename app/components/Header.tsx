@@ -9,6 +9,7 @@ const links = [
   { href: "#story", label: "My story" },
   { href: "#ritual", label: "The routine" },
   { href: "#order", label: "How to order" },
+  { href: "/blog", label: "Blog" },
 ];
 
 export default function Header() {

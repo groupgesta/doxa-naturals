@@ -71,11 +71,6 @@ export default async function Home() {
               </p>
             </div>
             <ProductGrid />
-            <p className="note" data-reveal>
-              Photographs from the Doxa Naturals collection. Prices are in
-              Mauritian rupees (Rs) in Mauritius and in US dollars ($)
-              elsewhere.
-            </p>
           </section>
 
           <section className="story" id="story">

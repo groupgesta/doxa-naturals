@@ -25,6 +25,7 @@ export default function SiteFooter() {
             </div>
             <div>
               <h4>Help</h4>
+              <Link href="/blog">Blog</Link>
               <Link href="/faq">FAQ</Link>
               <Link href="/collection-and-payment">Collection and payment</Link>
               <Link href="/contact">Contact</Link>
