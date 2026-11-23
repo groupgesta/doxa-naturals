@@ -583,3 +583,25 @@ create policy "admins change blog images" on storage.objects
 create policy "admins delete blog images" on storage.objects
   for delete to authenticated
   using (bucket_id = 'blog-images' and public.is_admin());
+
+-- ============================================================================
+-- Reviews (testimonials), text only. Visitors see the published ones.
+-- ============================================================================
+create table if not exists public.reviews (
+  id         text primary key default gen_random_uuid()::text,
+  author     text not null,
+  detail     text not null default '',
+  text       text not null,
+  published  boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create index if not exists reviews_published_idx
+  on public.reviews (published, created_at desc);
+alter table public.reviews enable row level security;
+
+drop policy if exists "published reviews are public" on public.reviews;
+drop policy if exists "admins manage reviews" on public.reviews;
+create policy "published reviews are public" on public.reviews
+  for select to anon, authenticated using (published);
+create policy "admins manage reviews" on public.reviews
+  for all to authenticated using (public.is_admin()) with check (public.is_admin());

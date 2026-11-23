@@ -7,9 +7,13 @@ import OrderCart from "./components/OrderCart";
 import RevealObserver from "./components/RevealObserver";
 import ProductGrid from "./components/ProductGrid";
 import SiteFooter from "./components/SiteFooter";
+import { getPublishedReviews } from "./lib/reviews-server";
 
 export default async function Home() {
-  const products = await getProducts();
+  const [products, reviews] = await Promise.all([
+    getProducts(),
+    getPublishedReviews(),
+  ]);
   return (
     <>
       <ProductsHydrator products={products} />
@@ -159,6 +163,33 @@ export default async function Home() {
               </div>
             </div>
           </section>
+
+          {reviews.length > 0 && (
+            <section className="section wrap" id="reviews">
+              <div className="heading" data-reveal>
+                <div>
+                  <div className="kicker">Kind words</div>
+                  <h2>What customers say</h2>
+                </div>
+              </div>
+              <div className="reviews-grid">
+                {reviews.map((r, i) => (
+                  <figure
+                    key={r.id}
+                    className="review"
+                    data-reveal
+                    style={{ "--d": `${(i % 3) * 80}ms` } as React.CSSProperties}
+                  >
+                    <blockquote>{r.text}</blockquote>
+                    <figcaption>
+                      <strong>{r.author}</strong>
+                      {r.detail && <span>{r.detail}</span>}
+                    </figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section className="section wrap ordering" id="order">
             <div data-reveal>

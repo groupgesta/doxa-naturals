@@ -1248,7 +1248,8 @@
   /* Bottom tab bar */
   .bottom-nav {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     position: fixed;
     inset: auto 0 0 0;
     z-index: 40;
@@ -1272,7 +1273,7 @@
     position: relative;
     display: grid;
     place-items: center;
-    width: 60px;
+    width: min(60px, 100%);
     height: 30px;
     border-radius: 99px;
     transition:
@@ -1965,4 +1966,21 @@
   .pe-actions {
     gap: 6px;
   }
+}
+
+/* Reviews */
+.review-snippet {
+  color: #5d5346;
+  line-height: 1.45;
+}
+.review-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.review-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--olive);
 }

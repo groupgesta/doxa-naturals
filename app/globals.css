@@ -1328,3 +1328,55 @@ button:disabled:has(> .spinner) {
 .post-body pre {
   overflow-x: auto;
 }
+
+/* Reviews */
+.reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+.review {
+  margin: 0;
+  padding: 30px 28px;
+  background: var(--ivory);
+  border: 1px solid #e6d6bf;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+.review blockquote {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.review blockquote::before {
+  content: "C";
+  display: block;
+  font-size: 54px;
+  line-height: 0.6;
+  color: var(--terracotta);
+  margin-bottom: 14px;
+}
+.review figcaption strong {
+  display: block;
+  font-size: 15px;
+}
+.review figcaption span {
+  font-size: 13px;
+  color: #766b5d;
+}
+@media (max-width: 1000px) {
+  .reviews-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .reviews-grid {
+    grid-template-columns: 1fr;
+  }
+}
