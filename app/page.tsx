@@ -181,10 +181,12 @@ export default async function Home() {
                     style={{ "--d": `${(i % 3) * 80}ms` } as React.CSSProperties}
                   >
                     <blockquote>{r.text}</blockquote>
-                    <figcaption>
-                      <strong>{r.author}</strong>
-                      {r.detail && <span>{r.detail}</span>}
-                    </figcaption>
+                    {(r.author || r.detail) && (
+                      <figcaption>
+                        {r.author && <strong>{r.author}</strong>}
+                        {r.detail && <span>{r.detail}</span>}
+                      </figcaption>
+                    )}
                   </figure>
                 ))}
               </div>

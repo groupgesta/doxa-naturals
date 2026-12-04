@@ -149,9 +149,6 @@ export default function OrderCart() {
               <option value="normal">
                 Normal shipment ({fmt(fee("normal"))})
               </option>
-              <option value="express">
-                Express shipment ({fmt(fee("express"))})
-              </option>
             </select>
           </label>
           {method === "pickup" ? (
@@ -197,7 +194,7 @@ export default function OrderCart() {
           : "Collect in person or have it shipped."}
       </p>
       <p className="cart-note">
-        Shipment: normal {fmt(fee("normal"))}, express {fmt(fee("express"))}.
+        Shipment: {fmt(fee("normal"))}.
       </p>
     </div>
   );

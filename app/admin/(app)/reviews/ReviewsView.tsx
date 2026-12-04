@@ -37,7 +37,7 @@ export default function ReviewsView() {
       hideLabel: true,
       cell: (r) => (
         <span className="o-who">
-          <strong>{r.author}</strong>
+          <strong>{r.author || "Anonymous"}</strong>
           {r.detail && <small>{r.detail}</small>}
         </span>
       ),
@@ -197,7 +197,6 @@ function ReviewDialog({
     const author = String(f.get("author") ?? "").trim();
     const detail = String(f.get("detail") ?? "").trim();
     const text = String(f.get("text") ?? "").trim();
-    if (!author) return setError("Enter the name of the customer.");
     if (!text) return setError("Enter the review.");
 
     setBusy(true);
@@ -237,8 +236,8 @@ function ReviewDialog({
         <div className="dialog-body">
           <div className="row2">
             <label className="field">
-              <span>Customer name</span>
-              <input name="author" defaultValue={review?.author} required />
+              <span>Customer name (optional)</span>
+              <input name="author" defaultValue={review?.author} />
             </label>
             <label className="field">
               <span>Detail (optional)</span>

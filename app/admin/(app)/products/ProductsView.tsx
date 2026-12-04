@@ -6,6 +6,7 @@ import { LOW_STOCK, money, type Product } from "../../../data/products";
 import {
   adjustStock,
   deleteProduct,
+  moveProduct,
   updateProduct,
   useProducts,
   useProductsReady,
@@ -95,7 +96,13 @@ export default function ProductsView() {
       primary: true,
       hideLabel: true,
       cell: (p) => (
-        <RowActions product={p} onEdit={() => setDialog({ product: p })} />
+        <RowActions
+          product={p}
+          canMove={filter === "all" && !query.trim()}
+          isFirst={products[0]?.id === p.id}
+          isLast={products[products.length - 1]?.id === p.id}
+          onEdit={() => setDialog({ product: p })}
+        />
       ),
     },
   ];
@@ -171,7 +178,9 @@ export default function ProductsView() {
       />
 
       <p className="admin-foot">
-        Changes go live on the shop straight away.
+        Changes go live on the shop straight away. Use the arrows to change
+        the order of the products on the shop (clear the search and filter
+        first).
       </p>
 
       {dialog && (
@@ -206,15 +215,43 @@ function Stat({
 
 function RowActions({
   product: p,
+  canMove,
+  isFirst,
+  isLast,
   onEdit,
 }: {
   product: Product;
+  canMove: boolean;
+  isFirst: boolean;
+  isLast: boolean;
   onEdit: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [pending, act] = useBusy();
   return (
     <span className="row-actions">
+      {canMove && (
+        <>
+          <button
+            className="text-btn"
+            aria-label={`Move ${p.name} up`}
+            title="Move up on the shop"
+            disabled={pending !== null || isFirst}
+            onClick={() => act("up", () => moveProduct(p.id, -1))}
+          >
+            {pending === "up" ? <Spinner /> : "↑"}
+          </button>
+          <button
+            className="text-btn"
+            aria-label={`Move ${p.name} down`}
+            title="Move down on the shop"
+            disabled={pending !== null || isLast}
+            onClick={() => act("down", () => moveProduct(p.id, 1))}
+          >
+            {pending === "down" ? <Spinner /> : "↓"}
+          </button>
+        </>
+      )}
       <button className="text-btn" onClick={onEdit}>
         Edit
       </button>

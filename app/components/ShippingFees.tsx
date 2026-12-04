@@ -9,11 +9,7 @@ export default function ShippingFees() {
   const currency = useCurrency();
   const settings = useSettings();
   if (!currency) return <span>…</span>;
-  const f = (m: "normal" | "express") =>
-    formatMoney(deliveryFee(m, currency, settings), currency);
   return (
-    <span>
-      normal {f("normal")} and express {f("express")}
-    </span>
+    <span>{formatMoney(deliveryFee("normal", currency, settings), currency)}</span>
   );
 }

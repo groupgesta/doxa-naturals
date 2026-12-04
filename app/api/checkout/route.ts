@@ -50,7 +50,7 @@ export async function POST(req: Request) {
   // The server decides the country and currency, never the browser.
   const country = countryFromHeaders(req.headers);
   const currency = currencyFor(country);
-  const method = (["pickup", "normal", "express"] as const).find(
+  const method = (["pickup", "normal"] as const).find(
     (m) => m === body.method,
   );
   if (!method) return fail("Please choose how you want to receive your order.");

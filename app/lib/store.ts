@@ -109,6 +109,38 @@ export function adjustStock(id: string, delta: number) {
   return run(() => sb!.rpc("adjust_stock", { p_id: id, p_delta: delta }));
 }
 
+/** Moves a product one place up or down by swapping its position with its neighbour. */
+export async function moveProduct(
+  id: string,
+  dir: -1 | 1,
+): Promise<string | null> {
+  const sb = getSupabase();
+  if (!sb) return "Supabase is not connected.";
+  const { data, error } = await sb
+    .from("products")
+    .select("id,position")
+    .order("position");
+  if (error || !data) return error?.message ?? "Could not load products.";
+  const rows = data as { id: string; position: number }[];
+  const i = rows.findIndex((r) => r.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= rows.length) return null;
+  const a = rows[i];
+  const b = rows[j];
+  const first = await sb
+    .from("products")
+    .update({ position: b.position })
+    .eq("id", a.id);
+  if (first.error) return first.error.message;
+  const second = await sb
+    .from("products")
+    .update({ position: a.position })
+    .eq("id", b.id);
+  if (second.error) return second.error.message;
+  await load();
+  return null;
+}
+
 export function deleteProduct(id: string) {
   const sb = getSupabase();
   return run(() => sb!.from("products").delete().eq("id", id));

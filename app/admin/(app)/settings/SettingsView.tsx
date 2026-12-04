@@ -28,19 +28,21 @@ function SettingsForm({
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const shippingNormal = Number(f.get("normal"));
-    const shippingExpress = Number(f.get("express"));
     const usdRate = Number(f.get("rate"));
     if (!Number.isFinite(shippingNormal) || shippingNormal < 0)
-      return setError("Enter a valid fee for normal shipment.");
-    if (!Number.isFinite(shippingExpress) || shippingExpress < 0)
-      return setError("Enter a valid fee for express shipment.");
+      return setError("Enter a valid fee for shipment.");
     if (!Number.isFinite(usdRate) || usdRate <= 0)
       return setError("Enter how many Rs make 1 USD.");
 
     setBusy(true);
     setError("");
     setSaved(false);
-    const err = await saveSettings({ shippingNormal, shippingExpress, usdRate });
+    // Express is no longer offered; its stored value is kept untouched.
+    const err = await saveSettings({
+      shippingNormal,
+      shippingExpress: settings.shippingExpress,
+      usdRate,
+    });
     setBusy(false);
     if (err) return setError(err);
     setSaved(true);
@@ -56,30 +58,17 @@ function SettingsForm({
       </div>
 
       <form className="settings-form" onSubmit={onSubmit} noValidate>
-        <div className="row2">
-          <label className="field">
-            <span>Normal shipment (Rs)</span>
-            <input
-              name="normal"
-              type="number"
-              min="0"
-              step="1"
-              defaultValue={settings.shippingNormal}
-              required
-            />
-          </label>
-          <label className="field">
-            <span>Express shipment (Rs)</span>
-            <input
-              name="express"
-              type="number"
-              min="0"
-              step="1"
-              defaultValue={settings.shippingExpress}
-              required
-            />
-          </label>
-        </div>
+        <label className="field">
+          <span>Shipment by post (Rs)</span>
+          <input
+            name="normal"
+            type="number"
+            min="0"
+            step="1"
+            defaultValue={settings.shippingNormal}
+            required
+          />
+        </label>
         <label className="field">
           <span>Rate: Rs for 1 USD</span>
           <input
@@ -93,11 +82,10 @@ function SettingsForm({
         </label>
 
         <p className="settings-hint">
-          Customers in Mauritius pay these fees in Rs. Everyone else pays the
-          same fees converted to USD at this rate: normal shipment is{" "}
-          {formatMoney(deliveryFee("normal", "USD", settings), "USD")} and
-          express is {formatMoney(deliveryFee("express", "USD", settings), "USD")}
-          . Products without a USD price are converted at this rate too.
+          Customers in Mauritius pay this fee in Rs. Everyone else pays the
+          same fee converted to USD at this rate, which is{" "}
+          {formatMoney(deliveryFee("normal", "USD", settings), "USD")}.
+          Products without a USD price are converted at this rate too.
         </p>
 
         {error && (

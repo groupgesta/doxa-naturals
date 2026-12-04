@@ -14,7 +14,7 @@ const faqs = [
   },
   {
     q: "Do you deliver?",
-    a: "Yes. Shipment is normal or express, and the fee is shown in your bag before you pay. In Mauritius you can also collect in Curepipe, Quatre Bornes or Port Louis.",
+    a: "Yes. Shipment is by post, and the fee is shown in your bag before you pay. In Mauritius you can also collect in Curepipe, Quatre Bornes or Port Louis.",
   },
   {
     q: "How do I pay?",
