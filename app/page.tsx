@@ -7,6 +7,7 @@ import OrderCart from "./components/OrderCart";
 import RevealObserver from "./components/RevealObserver";
 import ProductGrid from "./components/ProductGrid";
 import SiteFooter from "./components/SiteFooter";
+import ReviewCard from "./components/ReviewCard";
 import { getPublishedReviews } from "./lib/reviews-server";
 
 export default async function Home() {
@@ -174,20 +175,13 @@ export default async function Home() {
               </div>
               <div className="reviews-grid">
                 {reviews.map((r, i) => (
-                  <figure
+                  <ReviewCard
                     key={r.id}
-                    className="review"
-                    data-reveal
-                    style={{ "--d": `${(i % 3) * 80}ms` } as React.CSSProperties}
-                  >
-                    <blockquote>{r.text}</blockquote>
-                    {(r.author || r.detail) && (
-                      <figcaption>
-                        {r.author && <strong>{r.author}</strong>}
-                        {r.detail && <span>{r.detail}</span>}
-                      </figcaption>
-                    )}
-                  </figure>
+                    text={r.text}
+                    author={r.author}
+                    detail={r.detail}
+                    delay={`${(i % 3) * 80}ms`}
+                  />
                 ))}
               </div>
             </section>
